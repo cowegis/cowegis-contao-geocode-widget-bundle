@@ -322,3 +322,64 @@ class CowegisGeocodeWidget {
         });
     }
 }
+
+(function () {
+    if (window.cowegisGeocodeWidgetObserver) {
+        return;
+    }
+
+    const selector = '[data-cowegis-geocode-widget]';
+
+    function isReady(element, config) {
+        // The toggle and the radius input are rendered after the coordinates input. While the document is being
+        // parsed they might not exist yet, so initialization is postponed until they are available.
+        if (!document.getElementById(element.id + '_toggle')) {
+            return false;
+        }
+
+        return !config.radius || !!document.getElementById(config.radius.element);
+    }
+
+    function initialize(element) {
+        // Use a property instead of an attribute as marker. Turbo restores cached pages with cloned elements which
+        // lose their event listeners, so they have to be initialized again.
+        if (element.cowegisGeocodeWidget !== undefined) {
+            return;
+        }
+
+        let config;
+
+        try {
+            config = JSON.parse(element.dataset.cowegisGeocodeWidget);
+        } catch (error) {
+            console.error('Invalid cowegis geocode widget configuration for #' + element.id, error);
+            element.cowegisGeocodeWidget = false;
+            return;
+        }
+
+        if (!isReady(element, config)) {
+            return;
+        }
+
+        config.id = element.id;
+
+        if (config.radius) {
+            config.picker = CowegisGeocodeCirclePicker;
+        }
+
+        element.cowegisGeocodeWidget = new CowegisGeocodeWidget(config);
+    }
+
+    function initializeAll() {
+        document.querySelectorAll(selector).forEach(initialize);
+    }
+
+    window.cowegisGeocodeWidgetObserver = new MutationObserver(initializeAll);
+    window.cowegisGeocodeWidgetObserver.observe(document.documentElement, {childList: true, subtree: true});
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeAll);
+    }
+
+    initializeAll();
+}());
