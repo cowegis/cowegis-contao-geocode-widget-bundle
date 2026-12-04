@@ -55,8 +55,8 @@ $GLOBALS['TL_DCA']['tl_example']['fields']['coordinates'] = [
     'inputType' => 'cowegis_geocode',
     'eval'      => [
         'query_pattern'    => '#ctrl_street# #ctrl_zip# #ctrl_city#, Deutschland',
-        'url_template'     => 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-        'attribution'      => 'Tiles style by <a href="https://www.hotosm.org/" target="_blank">Humanitarian OpenStreetMap Team</a> hosted by <a href="https://openstreetmap.fr/" target="_blank">OpenStreetMap France</a>'.
+        'urlTemplate'      => 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+        'attribution'      => 'Tiles style by <a href="https://www.hotosm.org/" target="_blank">Humanitarian OpenStreetMap Team</a> hosted by <a href="https://openstreetmap.fr/" target="_blank">OpenStreetMap France</a>',
         'tl_class'         => 'w50',
     ],
     'sql' => 'varchar(255) NOT NULL default \'\''
@@ -66,8 +66,49 @@ $GLOBALS['TL_DCA']['tl_example']['fields']['coordinates'] = [
 The information is as follows:
 
 - `query_pattern`: Pattern as it appears in the search input in the pop-up - the field IDs with `#<id>#`
-- `url_template`: Template for the map
+- `urlTemplate`: Template for the map
 - `attribution`: Note on the map layer
+
+#### Input and storage format
+
+By default, the widget shows one input and stores the coordinates comma separated as `latitude,longitude` in a text
+column. Both the input and the storage format can be configured independently.
+
+```php
+use Cowegis\Bundle\ContaoGeocodeWidget\Coordinates\GeoJsonStorage;
+use Cowegis\Bundle\ContaoGeocodeWidget\Widget\CoordinateInput;
+
+$GLOBALS['TL_DCA']['tl_example']['fields']['position'] = [
+    'label'     => ['Position', 'Enter the latitude and the longitude.'],
+    'inputType' => 'cowegis_geocode',
+    'eval'      => [
+        'coordinateInput'   => CoordinateInput::Split,
+        'coordinateStorage' => GeoJsonStorage::class,
+        'tl_class'          => 'w50',
+    ],
+    'sql' => 'json NULL',
+];
+```
+
+`eval.coordinateInput` defines how the coordinates are entered, using the
+`Cowegis\Bundle\ContaoGeocodeWidget\Widget\CoordinateInput` enum:
+
+- `CoordinateInput::Combined` (default): One input containing `latitude,longitude`.
+- `CoordinateInput::Split`: Two inputs, one for the latitude and one for the longitude. Both have to be filled.
+
+`eval.coordinateStorage` defines the class which converts the coordinates from and to the stored value:
+
+- `Cowegis\Bundle\ContaoGeocodeWidget\Coordinates\TextStorage` (default): Stores `latitude,longitude` as string.
+- `Cowegis\Bundle\ContaoGeocodeWidget\Coordinates\GeoJsonStorage`: Stores a GeoJSON point, e.g.
+  `{"type":"Point","coordinates":[13.404954,52.520008]}`. Note that GeoJSON uses the order longitude, latitude.
+  Define the column as string, e.g. `'sql' => 'json NULL'`. Contao binds the value using `sql.type`, so the Doctrine
+  JSON type of `'sql' => ['type' => 'json']` would encode the already encoded GeoJSON again.
+
+To support another storage format, implement `Cowegis\Bundle\ContaoGeocodeWidget\Coordinates\CoordinateStorage`
+and configure the class name. The class must not require any constructor arguments.
+
+The widget validates that the latitude is between -90 and 90 and the longitude between -180 and 180. The `multiple`
+option is only supported with the combined input and the text storage.
 
 #### Coordinates and radius
 

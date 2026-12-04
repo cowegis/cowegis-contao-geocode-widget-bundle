@@ -24,3 +24,11 @@
 .cowegis-geocode-btn + .cowegis-geocode-btn {
     margin-left: 5px;
 }
+
+.wizard.tl_cowegis_geocode_split .tl_text {
+    width: calc((100% - 32px) / 2);
+}
+
+.wizard.tl_cowegis_geocode_split .tl_text + .tl_text {
+    margin-left: 4px;
+}

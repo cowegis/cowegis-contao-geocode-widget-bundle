@@ -1,3 +1,41 @@
+/**
+ * Coordinates stored in a single input as comma separated "latitude,longitude" value.
+ */
+class CowegisCombinedCoordinates {
+    constructor(input) {
+        this.input = input;
+    }
+
+    read() {
+        return this.input.value ? this.input.value.split(/,/) : null;
+    }
+
+    write(latLng) {
+        this.input.value = latLng ? (latLng.lat + ',' + latLng.lng) : '';
+    }
+}
+
+/**
+ * Coordinates stored in two separate inputs, one for the latitude and one for the longitude.
+ */
+class CowegisSplitCoordinates {
+    constructor(latitudeInput, longitudeInput) {
+        this.latitudeInput  = latitudeInput;
+        this.longitudeInput = longitudeInput;
+    }
+
+    read() {
+        var latitude  = this.latitudeInput.value;
+        var longitude = this.longitudeInput.value;
+
+        return (latitude !== '' && longitude !== '') ? [latitude, longitude] : null;
+    }
+
+    write(latLng) {
+        this.latitudeInput.value  = latLng ? latLng.lat : '';
+        this.longitudeInput.value = latLng ? latLng.lng : '';
+    }
+}
 
 class CowegisGeocodeAbstractPicker {
     constructor(map, options) {
@@ -16,20 +54,20 @@ class CowegisGeocodeAbstractPicker {
         this._panTo(position);
     }
 
+    getLatLng() {
+        return this.marker ? this.marker.getLatLng() : null;
+    }
+
+    getRadius() {
+        return null;
+    }
+
     _updateCoordinates(position) {
         this.marker.setLatLng(position);
     }
 }
 
 class CowegisGeocodeMarkerPicker extends CowegisGeocodeAbstractPicker {
-    apply(coordinatesInput) {
-        var coordinates = this.marker
-            ? ( this.marker.getLatLng().lat + ',' + this.marker.getLatLng().lng)
-            : '';
-
-        coordinatesInput.set('value', coordinates);
-    }
-
     _panTo(position) {
         this.map.map.setZoom(this.map.map.getMaxZoom());
         this.map.map.panTo(position);
@@ -44,23 +82,18 @@ class CowegisGeocodeMarkerPicker extends CowegisGeocodeAbstractPicker {
 }
 
 class CowegisGeocodeCirclePicker extends CowegisGeocodeAbstractPicker {
-    apply(coordinatesInput, radiusInput) {
-        var radius      = '';
-        var coordinates = this.marker
-            ? ( this.marker.getLatLng().lat + ',' + this.marker.getLatLng().lng)
-            : '';
-
-        coordinatesInput.set('value', coordinates);
-
-        if (this.marker) {
-            radius = Math.round(this.marker.getRadius());
-
-            if (this.options.radius.steps > 0) {
-                radius = (this.options.radius.steps * Math.round(radius / this.options.radius.steps));
-            }
+    getRadius() {
+        if (!this.marker) {
+            return '';
         }
 
-        radiusInput.set('value', radius);
+        var radius = Math.round(this.marker.getRadius());
+
+        if (this.options.radius.steps > 0) {
+            radius = (this.options.radius.steps * Math.round(radius / this.options.radius.steps));
+        }
+
+        return radius;
     }
 
     _panTo() {
@@ -186,9 +219,10 @@ class CowegisGeocodeWidget {
             }]
         };
 
-        this.element = document.getElementById(this.options.id);
-        this.toggle  = document.getElementById(this.options.id + '_toggle');
-        this.toggle.addEvent('click', this._showMap.bind(this));
+        this.root        = this.options.root;
+        this.coordinates = CowegisGeocodeWidget.createCoordinates(this.root, this.options.input);
+        this.toggle      = this.root.querySelector('[data-cowegis-geocode-toggle]');
+        this.toggle.addEventListener('click', this._showMap.bind(this));
 
         if (this.options.radius) {
             this.radius = $(this.options.radius.element);
@@ -201,6 +235,26 @@ class CowegisGeocodeWidget {
                 this.options.radius.default = 0;
             }
         }
+    }
+
+    /**
+     * Create the coordinates accessor for the inputs of the widget. Returns null if the inputs do not exist (yet).
+     */
+    static createCoordinates(root, input) {
+        var find = function (key) {
+            return root.querySelector('[data-coordinate="' + key + '"]');
+        };
+
+        if (input === 'split') {
+            var latitude  = find('latitude');
+            var longitude = find('longitude');
+
+            return (latitude && longitude) ? new CowegisSplitCoordinates(latitude, longitude) : null;
+        }
+
+        var combined = find('combined');
+
+        return combined ? new CowegisCombinedCoordinates(combined) : null;
     }
 
     _template(str, data) {
@@ -247,7 +301,12 @@ class CowegisGeocodeWidget {
         });
 
         modal.addButton(Contao.lang.apply, 'btn', function () {
-            this.picker.apply(this.element, this.radius);
+            this.coordinates.write(this.picker.getLatLng());
+
+            if (this.radius) {
+                this.radius.value = this.picker.getRadius();
+            }
+
             modal.hide();
         }.bind(this));
 
@@ -300,12 +359,14 @@ class CowegisGeocodeWidget {
                 }).openPopup();
             }.bind(this));
 
-            if (this.element.value) {
+            var position = this.coordinates.read();
+
+            if (position) {
                 if (this.radius && this.radius.get('value').length > 0) {
                     radius = parseInt(this.radius.get('value'));
                 }
 
-                this.picker.show(map.leaflet.latLng(this.element.value.split(/,/)), radius);
+                this.picker.show(map.leaflet.latLng(position), radius);
             }
         }.bind(this));
 
@@ -331,9 +392,13 @@ class CowegisGeocodeWidget {
     const selector = '[data-cowegis-geocode-widget]';
 
     function isReady(element, config) {
-        // The toggle and the radius input are rendered after the coordinates input. While the document is being
-        // parsed they might not exist yet, so initialization is postponed until they are available.
-        if (!document.getElementById(element.id + '_toggle')) {
+        // While the document is being parsed the inputs, the toggle and the radius input might not exist yet, so
+        // initialization is postponed until they are available.
+        if (!element.querySelector('[data-cowegis-geocode-toggle]')) {
+            return false;
+        }
+
+        if (!CowegisGeocodeWidget.createCoordinates(element, config.input)) {
             return false;
         }
 
@@ -352,7 +417,7 @@ class CowegisGeocodeWidget {
         try {
             config = JSON.parse(element.dataset.cowegisGeocodeWidget);
         } catch (error) {
-            console.error('Invalid cowegis geocode widget configuration for #' + element.id, error);
+            console.error('Invalid cowegis geocode widget configuration', element, error);
             element.cowegisGeocodeWidget = false;
             return;
         }
@@ -361,7 +426,7 @@ class CowegisGeocodeWidget {
             return;
         }
 
-        config.id = element.id;
+        config.root = element;
 
         if (config.radius) {
             config.picker = CowegisGeocodeCirclePicker;

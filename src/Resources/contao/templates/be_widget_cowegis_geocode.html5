@@ -6,6 +6,8 @@ $GLOBALS['TL_JAVASCRIPT']['cowegisclient'] = '/bundles/cowegisclient/js/cowegis.
 $GLOBALS['TL_JAVASCRIPT']['cowegisgeocode'] = '/bundles/cowegiscontaogeocodewidget/js/geocode.widget.js';
 
 $widgetConfig = [
+    'id'                   => 'ctrl_' . $this->id,
+    'input'                => $this->input,
     'searchPositionLabel'  => $GLOBALS['TL_LANG']['MSC']['cowegisSearchPositionLabel'],
     'applyPositionLabel'   => $GLOBALS['TL_LANG']['MSC']['cowegisApplyPositionLabel'],
     'confirmPositionLabel' => $GLOBALS['TL_LANG']['MSC']['cowegisConfirmPositionLabel'],
@@ -32,17 +34,21 @@ if ($this->geocode) {
 }
 ?>
 
-<div class="<?= $this->wrapperClass ?>">
+<div class="<?= $this->wrapperClass ?>" data-cowegis-geocode-widget="<?= htmlspecialchars(json_encode($widgetConfig, JSON_THROW_ON_ERROR), ENT_QUOTES) ?>">
+    <?php foreach ($this->fields as $field): ?>
     <input type="text"
-           name="<?= $this->name ?>"
-           id="ctrl_<?= $this->id ?>"
-           class="tl_text tl_cowegis_geocode<?= $this->class ?>"
-           value="<?= $this->value ?>"<?= $this->attributes ?>
-           data-cowegis-geocode-widget="<?= htmlspecialchars(json_encode($widgetConfig, JSON_THROW_ON_ERROR), ENT_QUOTES) ?>"
+           name="<?= $field['name'] ?>"
+           id="ctrl_<?= $field['id'] ?>"
+           class="tl_text tl_cowegis_geocode tl_cowegis_geocode_<?= $field['key'] ?><?= $this->class ?>"
+           value="<?= $field['value'] ?>"
+           data-coordinate="<?= $field['key'] ?>"
+           <?php if ($field['label']): ?>placeholder="<?= $field['label'] ?>" aria-label="<?= $field['label'] ?>"<?php endif ?>
+           <?= $this->attributes ?>
            onfocus="Backend.getScrollOffset()"
     >
+    <?php endforeach ?>
 
-    <a href="#"><img src="/bundles/cowegiscontaogeocodewidget/img/map.png" id="ctrl_<?= $this->id ?>_toggle"></a>
+    <a href="#"><img src="/bundles/cowegiscontaogeocodewidget/img/map.png" id="ctrl_<?= $this->id ?>_toggle" data-cowegis-geocode-toggle></a>
 </div>
 
 <?= $this->wizard ?>
