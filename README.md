@@ -116,6 +116,9 @@ To pick the radius in meters as well, you have to configure the `eval.radius` op
 The radius field should be a simple text input. The `default`, `minval` and `maxval` flags are passed to the geocode
 widget so that only radius in that boundary can be chosen.
 
+The radius field is optional. If it is not rendered, e.g. because it is not selected when editing multiple records,
+the map only picks the position.
+
 ```php
 $GLOBALS['TL_DCA']['tl_page']['fields']['coordinates'] = [
     'label'     => ['Coordinates', 'Enter the coordinates - comma separated as \'latitude,longitude\'.'],
