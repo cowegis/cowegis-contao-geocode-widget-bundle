@@ -20,9 +20,9 @@ use function array_map;
 use function array_values;
 use function assert;
 use function class_exists;
+use function floatval;
 use function get_debug_type;
 use function implode;
-use function intval;
 use function is_a;
 use function is_array;
 use function is_string;
@@ -363,7 +363,7 @@ class GeocodeWidget extends Widget
         }
 
         if (is_array($this->mapCenter)) {
-            $options['center'] = array_map(intval(...), $this->mapCenter);
+            $options['center'] = array_map(floatval(...), $this->mapCenter);
         }
 
         return $options;
