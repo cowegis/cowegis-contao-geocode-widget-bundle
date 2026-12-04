@@ -1,18 +1,20 @@
 Cowegis geocode widget
 ======================
 
-[![Build Status](https://img.shields.io/github/actions/workflow/status/cowegis/cowegis-contao-geocode-widget-bundle/diagnostics.yml?branch=master&logo=githubactions&logoColor=%23fff&style=flat-squar)](https://github.com/cowegis/cowegis-contao-geocode-widget-bundle/actions)
-[![Version](http://img.shields.io/packagist/v/netzmacht/contao-leaflet-geocode-widget.svg?style=flat-square)](http://packagist.org/packages/cowegis/cowegis-contao-geocode-widget-bundle)
-[![License](http://img.shields.io/packagist/l/netzmacht/contao-leaflet-geocode-widget.svg?style=flat-square)](http://packagist.org/packages/cowegis/cowegis-contao-geocode-widget-bundle)
-[![Downloads](http://img.shields.io/packagist/dt/netzmacht/contao-leaflet-geocode-widget.svg?style=flat-square)](http://packagist.org/packages/cowegis/cowegis-contao-geocode-widget-bundle)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/cowegis/cowegis-contao-geocode-widget-bundle/diagnostics.yml?branch=master&logo=githubactions&logoColor=%23fff&style=flat-square)](https://github.com/cowegis/cowegis-contao-geocode-widget-bundle/actions)
+[![Version](https://img.shields.io/packagist/v/cowegis/cowegis-contao-geocode-widget-bundle.svg?style=flat-square)](https://packagist.org/packages/cowegis/cowegis-contao-geocode-widget-bundle)
+[![License](https://img.shields.io/packagist/l/cowegis/cowegis-contao-geocode-widget-bundle.svg?style=flat-square)](https://packagist.org/packages/cowegis/cowegis-contao-geocode-widget-bundle)
+[![Downloads](https://img.shields.io/packagist/dt/cowegis/cowegis-contao-geocode-widget-bundle.svg?style=flat-square)](https://packagist.org/packages/cowegis/cowegis-contao-geocode-widget-bundle)
 
-This extension provides a widget to pick coordinates from a map. It uses the leaflet framework.
+This extension provides backend widgets for Contao to pick coordinates and an optional radius from a map. It uses the
+leaflet framework.
 
 Requirements
 ------------
 
- - Contao ^4.13||^5.0
- - PHP ^8.2
+ - PHP ^8.3
+ - Contao ^5.3 || ^6.0
+ - Symfony ^6.4 || ^7.4 || ^8.0
 
 
 Install
@@ -21,9 +23,10 @@ Install
 ### 1. Install using composer
 
 ```bash
-php composer.phar require cowegis/cowegis-contao-geocode-widget-bundle
-
+composer require cowegis/cowegis-contao-geocode-widget-bundle
 ```
+
+If you use the Contao Manager, the bundle is registered automatically.
 
 ### 2. Use the widget
 
@@ -66,8 +69,29 @@ $GLOBALS['TL_DCA']['tl_example']['fields']['coordinates'] = [
 The information is as follows:
 
 - `query_pattern`: Pattern as it appears in the search input in the pop-up - the field IDs with `#<id>#`
-- `urlTemplate`: Template for the map
-- `attribution`: Note on the map layer
+- `urlTemplate`: Tile URL template of the map layer. Overrides the bundle configuration (see below).
+- `attribution`: Attribution of the map layer
+
+#### Map options
+
+The initial map view can be configured with the following `eval` options:
+
+- `mapCenter`: Initial center of the map as `[latitude, longitude]`. Default `[0, 0]`.
+- `mapDefaultZoom`: Initial zoom level. Default `2`.
+- `mapMinZoom`: Minimum zoom level. Default `2`.
+- `mapMaxZoom`: Maximum zoom level. Default `18`.
+
+If coordinates are already set, the map is centered on them.
+
+#### Default tile layer
+
+The tile URL template can be configured globally in the bundle configuration, e.g. in `config/config.yaml`. If neither
+the bundle configuration nor `eval.urlTemplate` is set, `https://{s}.tile.osm.org/{z}/{x}/{y}.png` is used.
+
+```yaml
+cowegis_contao_geocode_widget:
+    url_template: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png'
+```
 
 #### Input and storage format
 
