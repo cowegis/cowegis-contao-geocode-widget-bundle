@@ -179,7 +179,6 @@ class CowegisGeocodeWidget {
                 okLabel: 'Ok',
                 cancelLabel: 'Cancel',
                 radius: null,
-                picker: CowegisGeocodeMarkerPicker,
                 bboxPadding: [0, 70],
                 map: {
                     maxZoom: 15,
@@ -223,18 +222,7 @@ class CowegisGeocodeWidget {
         this.coordinates = CowegisGeocodeWidget.createCoordinates(this.root, this.options.input);
         this.toggle      = this.root.querySelector('[data-cowegis-geocode-toggle]');
         this.toggle.addEventListener('click', this._showMap.bind(this));
-
-        if (this.options.radius) {
-            this.radius = $(this.options.radius.element);
-
-            if (this.radius.get('value').length > 0) {
-                this.options.radius.default = parseInt(this.radius.get('value'));
-            }
-
-            if (this.options.radius.default === undefined) {
-                this.options.radius.default = 0;
-            }
-        }
+        this.radius      = null;
     }
 
     /**
@@ -313,9 +301,37 @@ class CowegisGeocodeWidget {
         return modal;
     }
 
+    /**
+     * Find the radius input. It is looked up when the map is opened, as the radius field is optional. It might be
+     * rendered after the widget or not at all, e.g. when it is not selected for editing multiple records.
+     */
+    _findRadiusInput() {
+        return this.options.radius ? document.getElementById(this.options.radius.element) : null;
+    }
+
+    /**
+     * Create the picker. A circle picker is used if the radius input exists, otherwise a marker picker.
+     */
+    _createPicker(map) {
+        if (!this.radius) {
+            return new CowegisGeocodeMarkerPicker(map, Object.assign({}, this.options, {radius: null}));
+        }
+
+        var radius = Object.assign({default: 0}, this.options.radius);
+
+        if (this.radius.value !== '') {
+            radius.default = parseInt(this.radius.value, 10) || radius.default;
+        }
+
+        return new CowegisGeocodeCirclePicker(map, Object.assign({}, this.options, {radius: radius}));
+    }
+
     _createMap() {
         var map = document.getElementById('cowegis_geocode_widget_map_' + this.options.id);
-        var picker = new this.options.picker(map, this.options);
+
+        this.radius = this._findRadiusInput();
+
+        var picker = this._createPicker(map);
         var radius = 0;
 
         this.picker = picker;
@@ -362,8 +378,8 @@ class CowegisGeocodeWidget {
             var position = this.coordinates.read();
 
             if (position) {
-                if (this.radius && this.radius.get('value').length > 0) {
-                    radius = parseInt(this.radius.get('value'));
+                if (this.radius && this.radius.value !== '') {
+                    radius = parseInt(this.radius.value, 10) || 0;
                 }
 
                 this.picker.show(map.leaflet.latLng(position), radius);
@@ -392,17 +408,13 @@ class CowegisGeocodeWidget {
     const selector = '[data-cowegis-geocode-widget]';
 
     function isReady(element, config) {
-        // While the document is being parsed the inputs, the toggle and the radius input might not exist yet, so
-        // initialization is postponed until they are available.
+        // While the document is being parsed the inputs and the toggle might not exist yet, so initialization is
+        // postponed until they are available. The optional radius input is looked up when the map is opened.
         if (!element.querySelector('[data-cowegis-geocode-toggle]')) {
             return false;
         }
 
-        if (!CowegisGeocodeWidget.createCoordinates(element, config.input)) {
-            return false;
-        }
-
-        return !config.radius || !!document.getElementById(config.radius.element);
+        return !!CowegisGeocodeWidget.createCoordinates(element, config.input);
     }
 
     function initialize(element) {
@@ -427,10 +439,6 @@ class CowegisGeocodeWidget {
         }
 
         config.root = element;
-
-        if (config.radius) {
-            config.picker = CowegisGeocodeCirclePicker;
-        }
 
         element.cowegisGeocodeWidget = new CowegisGeocodeWidget(config);
     }
