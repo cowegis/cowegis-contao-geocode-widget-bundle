@@ -13,12 +13,12 @@
     "php": "^8.3",
     "ext-json": "*",
     "ext-pdo": "*",
-    "contao/core-bundle": "^5.3",
-    "cowegis/cowegis-client-bundle": "^1.0@dev",
+    "contao/core-bundle": "^5.3 || ^6.0",
+    "cowegis/cowegis-client-bundle": "^1.1.1",
     "cowegis/cowegis-geojson": "^1.1",
-    "symfony/config": "^6.4 || ^7.4",
-    "symfony/dependency-injection": "^6.4 || ^7.4",
-    "symfony/http-kernel": "^6.4 || ^7.4",
+    "symfony/config": "^6.4 || ^7.4 || ^8.0",
+    "symfony/dependency-injection": "^6.4 || ^7.4 || ^8.0",
+    "symfony/http-kernel": "^6.4 || ^7.4 || ^8.0",
     "symfony/translation-contracts": "^3.0"
   },
   "require-dev": {
